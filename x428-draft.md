@@ -4,8 +4,9 @@
 **Short name:** x428  
 **Version:** 0.1-draft  
 **Status:** Experimental  
-**Repository:** https://github.com/x428-protocol/spec  
+**Repository:** https://github.com/x428-protocol/spec
 **Website:** https://x428.org
+**License:** This specification is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 > **Experimental notice:** x428 is an early-stage open protocol. The `X-428-*` headers used here are non-standard and are named with the `X-` prefix to reflect that status. If this protocol advances through a standardization process, header names and field names may change. Do not treat v0.1 implementations as stable across versions.
 
