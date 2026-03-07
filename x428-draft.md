@@ -434,6 +434,7 @@ On invalid attestation, the server MUST return HTTP 428 with `Content-Type: appl
 | Error Code | Meaning |
 |---|---|
 | `unsupported_version` | `x428Version` in the payload is not supported by this server. |
+| `unsupported_type` | A PreconditionObject `type` is not recognized or not supported by this server. |
 | `malformed_payload` | Payload is not valid JSON or is missing required fields. |
 | `challenge_expired` | Challenge nonce has passed `expiresAt`. |
 | `challenge_mismatch` | Challenge nonce in the payload does not match the issued nonce. |
@@ -549,7 +550,39 @@ Operator DIDs are persistent identifiers. Operators with cross-service correlati
 
 ## 11. Extensibility
 
-Additional precondition types MAY be defined by specifying a new `type` string and a corresponding PreconditionObject schema. Type strings MUST be lowercase alphanumeric with hyphens permitted. The `x428Version` field allows future wire protocol versions to evolve without breaking existing implementations; servers and clients receiving an unknown `x428Version` MUST return or signal `unsupported_version`.
+### 11.1 Wire Protocol Versioning
+
+The `x428Version` field allows future wire protocol versions to evolve without breaking existing implementations. Servers and clients receiving an unknown `x428Version` MUST return or signal `unsupported_version`. Changes to base protocol behavior (challenge structure, attestation binding, transport rules, error codes) require a new `x428Version`. Adding a new precondition type does not.
+
+### 11.2 Defining New Precondition Types
+
+Additional precondition types MAY be defined without incrementing `x428Version`. Each new type is defined in a companion document — either an official x428-protocol companion spec or a third-party extension. Type strings MUST be lowercase alphanumeric; hyphens are permitted. Type strings MUST NOT conflict with types defined in this specification or any registered companion document.
+
+Implementations encountering an unknown `type` in a PreconditionObject MUST return `unsupported_type`. Servers MUST NOT issue challenges containing precondition types they do not intend to validate.
+
+### 11.3 Companion Document Requirements
+
+A companion document defining a new precondition type MUST specify all of the following. Documents that omit any item are incomplete and MUST NOT claim x428 compatibility.
+
+**Type identifier.** The `type` string value, which MUST be unique. The document MUST state whether the type is experimental, stable, or deprecated.
+
+**PreconditionObject schema.** All fields the server includes in the challenge for this type: field names, types, whether each is REQUIRED, CONDITIONAL, or OPTIONAL, and normative semantics. MUST specify which fields are carried forward into the AttestationObject for verification.
+
+**AttestationObject schema — self-attested.** If the type supports `"self"` as an attestation method: the full AttestationObject field set, what each field asserts, and what the server MUST verify. If self-attestation is not permitted for this type, the document MUST state so explicitly and MUST specify what error servers return if `"self"` is presented.
+
+**AttestationObject schema — VC-attested.** If the type supports `"vc"` as an attestation method: required claims in the VC, accepted proof types, issuer trust requirements, and any claim constraints (e.g., the AGE type's prohibition on exact age disclosure). If VC attestation is not defined for this type, the document MUST state so and reserve the method string for future use or prohibit it.
+
+**Verification procedure.** A normative, ordered sequence of steps the server MUST execute to validate an AttestationObject of this type. MUST specify which error code to return at each failure point, using error codes from Section 6.6 where applicable or defining new type-specific error codes if necessary.
+
+**Error codes.** Any error codes specific to this type, with the same format as Section 6.6: code string (lowercase with underscores), HTTP status, description, and which verification step produces them.
+
+**Security considerations.** Any attack surface, trust assumptions, or implementation pitfalls specific to this type beyond those covered in Section 9 of this specification.
+
+**Relationship to existing types.** Whether this type is intended to be combined with other types in a single challenge, and any ordering or dependency constraints if so.
+
+### 11.4 Type Registry
+
+There is no formal registry for x428 precondition types in v0.1. The x428-protocol GitHub organization serves as the de facto registry: official companion specs are published there, and third-party extensions are encouraged to open an issue for tracking before publication to avoid type string collisions. A formal registry process may be established if x428 advances through a standardization body.
 
 ---
 
@@ -578,6 +611,7 @@ x428 is a natural candidate for submission to DIF's Trusted AI Agents Working Gr
 - Generate a cryptographically random unique nonce per challenge (min 32 bytes)
 - Assign a stable `id` to each PreconditionObject in the challenge
 - Verify `x428Version`, `challenge`, and `resource` in the attestation response
+- Return `unsupported_type` for unrecognized precondition type strings (see Section 11.2)
 - Reject nonce replays via a nonce store
 - Resolve `operatorId` DID and verify Ed25519 signature over JCS-canonical payload
 - Verify each AttestationObject references a valid `preconditionId` from the challenge
