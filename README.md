@@ -1,6 +1,6 @@
 # x428 Precondition Attestation Protocol
 
-**Status:** Experimental — v0.1 draft  
+**Status:** Experimental — v0.1-draft  
 **Website:** [x428.org](https://x428.org)  
 **Contact:** spec@x428.org
 
