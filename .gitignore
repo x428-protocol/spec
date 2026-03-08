@@ -5,3 +5,6 @@ AGENTS.md
 .cursor/
 .cursorrules
 .github/copilot-instructions.md
+
+# Dependencies
+node_modules/
